@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Follow-ups · NexaCRM{% endblock %}
+{% block page_eyebrow %}Pipeline{% endblock %}
+{% block page_title %}Follow-ups{% endblock %}
+{% block page_subtitle %}Every customer who needs a next conversation.{% endblock %}
+
+{% block content %}
+<section class="page-intro page-intro--compact">
+  <div>
+    <h2>
+      {% if scope == 'overdue' %}Overdue follow-ups
+      {% elif scope == 'today' %}Follow-ups due today
+      {% elif scope == 'week' %}Follow-ups in the next 7 days
+      {% else %}All scheduled follow-ups{% endif %}
+    </h2>
+    <p>Inactive customers are excluded from this queue.</p>
+  </div>
+  <a href="{{ url_for('customers.index') }}" class="btn btn--ghost">
+    {{ icon('users', 17) }} All customers
+  </a>
+</section>
+
+<div class="summary-grid">
+  <a href="{{ url_for('customers.follow_ups', scope='overdue') }}" class="summary-card summary-card--red{{ ' is-active' if scope == 'overdue' }}">
+    <span class="summary-icon">{{ icon('alert', 19) }}</span>
+    <span class="summary-label">Overdue</span>
+    <strong>{{ summary.overdue }}</strong>
+    <span class="summary-foot">Past their scheduled date</span>
+  </a>
+  <a href="{{ url_for('customers.follow_ups', scope='today') }}" class="summary-card summary-card--amber{{ ' is-active' if scope == 'today' }}">
+    <span class="summary-icon">{{ icon('clock', 19) }}</span>
+    <span class="summary-label">Due today</span>
+    <strong>{{ summary.due_today }}</strong>
+    <span class="summary-foot">Ready for a conversation now</span>
+  </a>
+  <a href="{{ url_for('customers.follow_ups', scope='week') }}" class="summary-card summary-card--indigo{{ ' is-active' if scope == 'week' }}">
+    <span class="summary-icon">{{ icon('calendar', 19) }}</span>
+    <span class="summary-label">Next 7 days</span>
+    <strong>{{ summary.due_week }}</strong>
+    <span class="summary-foot">Including anything due today</span>
+  </a>
+</div>
+
+<section class="card table-card">
+  <div class="card-head card-head--tabs">
+    <nav class="scope-tabs" aria-label="Follow-up filters">
+      <a href="{{ url_for('customers.follow_ups', scope='all') }}" class="scope-tab{{ ' is-active' if scope == 'all' }}">
+        All scheduled <span>{{ summary.scheduled }}</span>
+      </a>
+      <a href="{{ url_for('customers.follow_ups', scope='overdue') }}" class="scope-tab{{ ' is-active' if scope == 'overdue' }}">
+        Overdue <span>{{ summary.overdue }}</span>
+      </a>
+      <a href="{{ url_for('customers.follow_ups', scope='today') }}" class="scope-tab{{ ' is-active' if scope == 'today' }}">
+        Today <span>{{ summary.due_today }}</span>
+      </a>
+      <a href="{{ url_for('customers.follow_ups', scope='week') }}" class="scope-tab{{ ' is-active' if scope == 'week' }}">
+        Next 7 days <span>{{ summary.due_week }}</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table followups-table">
+      <thead>
+        <tr>
+          <th scope="col">Customer</th>
+          <th scope="col">Company</th>
+          <th scope="col">Status</th>
+          <th scope="col">Follow-up date</th>
+          <th scope="col">Timing</th>
+          <th scope="col" class="cell-actions-head"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for customer in customers %}
+          <tr>
+            <td data-label="Customer">
+              <div class="person-cell">
+                <span class="avatar tone-{{ customer.full_name|avatar_tone }}">{{ customer.full_name|initials }}</span>
+                <div class="person-copy">
+                  <a href="{{ url_for('customers.detail', customer_id=customer.id) }}" class="person-name">{{ customer.full_name }}</a>
+                  <a href="mailto:{{ customer.email }}" class="person-sub">{{ customer.email }}</a>
+                </div>
+              </div>
+            </td>
+            <td data-label="Company">
+              <span class="cell-text">{{ customer.company or '—' }}</span>
+            </td>
+            <td data-label="Status">
+              <span class="status-pill status-pill--{{ customer.status|status_class }}">{{ customer.status }}</span>
+            </td>
+            <td data-label="Follow-up date">
+              <span class="cell-text">{{ customer.next_follow_up_date|date('%d %b %Y') }}</span>
+            </td>
+            <td data-label="Timing">
+              <span class="due-chip due-chip--{{ customer.next_follow_up_date|follow_up_state }}">{{ customer.next_follow_up_date|relative_follow_up }}</span>
+            </td>
+            <td data-label="Actions">
+              <div class="row-actions">
+                <a href="{{ url_for('customers.detail', customer_id=customer.id) }}" class="icon-btn icon-btn--soft" aria-label="View {{ customer.full_name }}" title="View profile">
+                  {{ icon('eye', 17) }}
+                </a>
+                <a href="{{ url_for('customers.detail', customer_id=customer.id) }}#log-followup" class="icon-btn icon-btn--soft" aria-label="Log a follow-up for {{ customer.full_name }}" title="Log follow-up">
+                  {{ icon('note', 16) }}
+                </a>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <span class="empty-icon">{{ icon('calendar', 26) }}</span>
+                <h3>Nothing in this view</h3>
+                {% if scope == 'all' %}
+                  <p>No follow-ups are scheduled. Open a customer profile to add one.</p>
+                  <a href="{{ url_for('customers.index') }}" class="btn btn--primary">Browse customers</a>
+                {% else %}
+                  <p>There are currently no follow-ups in this time window. That is a good sign.</p>
+                  <a href="{{ url_for('customers.follow_ups', scope='all') }}" class="btn btn--ghost">View all scheduled</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}Dashboard · NexaCRM{% endblock %}
+{% block page_eyebrow %}Overview{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}A clear view of your customer relationships.{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <div>
+    <h2>Welcome back, Admin</h2>
+    <p>{{ today.strftime('%A, %d %B %Y') }} · Here is what needs your attention today.</p>
+  </div>
+  <div class="intro-actions">
+    <a href="{{ url_for('customers.index') }}" class="btn btn--ghost">View customers</a>
+    <a href="{{ url_for('customers.create') }}" class="btn btn--primary">
+      {{ icon('plus', 18) }} Add customer
+    </a>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Key metrics">
+  <article class="stat-card stat-card--indigo">
+    <div class="stat-card-top">
+      <span class="stat-label">Total customers</span>
+      <span class="stat-icon">{{ icon('users', 20) }}</span>
+    </div>
+    <strong class="stat-value">{{ stats.total }}</strong>
+    <p class="stat-foot">Every customer in your workspace</p>
+  </article>
+
+  <article class="stat-card stat-card--green">
+    <div class="stat-card-top">
+      <span class="stat-label">Active customers</span>
+      <span class="stat-icon">{{ icon('check-circle', 20) }}</span>
+    </div>
+    <strong class="stat-value">{{ stats.active }}</strong>
+    <div class="stat-progress" aria-hidden="true"><span style="width: {{ active_percent }}%"></span></div>
+    <p class="stat-foot">{{ active_percent }}% of your customer base</p>
+  </article>
+
+  <article class="stat-card stat-card--amber">
+    <div class="stat-card-top">
+      <span class="stat-label">Pending follow-ups</span>
+      <span class="stat-icon">{{ icon('clock', 20) }}</span>
+    </div>
+    <strong class="stat-value">{{ stats.pending_follow_ups }}</strong>
+    <p class="stat-foot">Due today or already overdue</p>
+  </article>
+
+  <article class="stat-card stat-card--violet">
+    <div class="stat-card-top">
+      <span class="stat-label">New this month</span>
+      <span class="stat-icon">{{ icon('trending', 20) }}</span>
+    </div>
+    <strong class="stat-value">{{ stats.new_this_month }}</strong>
+    <p class="stat-foot">Added in {{ today.strftime('%B') }}</p>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="card chart-card">
+    <div class="card-head">
+      <div>
+        <h2>Customer growth</h2>
+        <p>New customers added over the last six months</p>
+      </div>
+      <span class="soft-pill">{{ chart_total }} new</span>
+    </div>
+
+    <div class="bar-chart" role="img" aria-label="Bar chart of new customers per month for the last six months">
+      {% for bar in chart %}
+        <div class="bar-col" title="{{ bar.full_label }}: {{ bar.count }} new customer{{ '' if bar.count == 1 else 's' }}">
+          <span class="bar-count">{{ bar.count }}</span>
+          <div class="bar-track">
+            <span class="bar-fill{{ ' is-empty' if bar.count == 0 }}" style="height: {{ bar.height }}%"></span>
+          </div>
+          <span class="bar-label">{{ bar.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card status-card">
+    <div class="card-head">
+      <div>
+        <h2>Customer status</h2>
+        <p>How your pipeline is distributed</p>
+      </div>
+    </div>
+    <div class="status-body">
+      <div class="donut" style="background: {{ donut_gradient }}" role="img" aria-label="Customer status distribution">
+        <div class="donut-center">
+          <strong>{{ stats.total }}</strong>
+          <span>customers</span>
+        </div>
+      </div>
+      <ul class="donut-legend">
+        {% for item in status_summary %}
+          <li>
+            <span class="legend-dot" style="background: {{ item.color }}"></span>
+            <span class="legend-name">{{ item.name }}</span>
+            <span class="legend-value">{{ item.count }}</span>
+            <span class="legend-percent">{{ item.percent }}%</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="dashboard-grid dashboard-grid--bottom">
+  <article class="card table-card">
+    <div class="card-head">
+      <div>
+        <h2>Recent customers</h2>
+        <p>The five newest records in your workspace</p>
+      </div>
+      <a href="{{ url_for('customers.index') }}" class="text-link">
+        View all {{ icon('arrow-right', 15) }}
+      </a>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table data-table--compact">
+        <thead>
+          <tr>
+            <th scope="col">Customer</th>
+            <th scope="col">Status</th>
+            <th scope="col">Added</th>
+            <th scope="col"><span class="sr-only">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for customer in recent_customers %}
+            <tr>
+              <td>
+                <div class="person-cell">
+                  <span class="avatar avatar--sm tone-{{ customer.full_name|avatar_tone }}">{{ customer.full_name|initials }}</span>
+                  <div class="person-copy">
+                    <a href="{{ url_for('customers.detail', customer_id=customer.id) }}" class="person-name">{{ customer.full_name }}</a>
+                    <span class="person-sub">{{ customer.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="status-pill status-pill--{{ customer.status|status_class }}">{{ customer.status }}</span>
+              </td>
+              <td><span class="cell-muted">{{ customer.created_at|date('%d %b %Y') }}</span></td>
+              <td class="cell-action">
+                <a href="{{ url_for('customers.detail', customer_id=customer.id) }}" class="row-arrow" aria-label="View {{ customer.full_name }}">
+                  {{ icon('arrow-right', 17) }}
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4">
+                <div class="inline-empty">
+                  {{ icon('users', 22) }}
+                  <p>No customers yet. <a href="{{ url_for('customers.create') }}">Add your first customer</a>.</p>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card followup-card">
+    <div class="card-head">
+      <div>
+        <h2>Upcoming follow-ups</h2>
+        <p>Next seven days and overdue</p>
+      </div>
+      <a href="{{ url_for('customers.follow_ups') }}" class="icon-link" aria-label="View all follow-ups">
+        {{ icon('arrow-right', 18) }}
+      </a>
+    </div>
+
+    <div class="followup-list">
+      {% for customer in upcoming_follow_ups %}
+        <a href="{{ url_for('customers.detail', customer_id=customer.id) }}" class="followup-item">
+          <span class="avatar avatar--sm tone-{{ customer.full_name|avatar_tone }}">{{ customer.full_name|initials }}</span>
+          <span class="followup-copy">
+            <strong>{{ customer.full_name }}</strong>
+            <span>{{ customer.company or 'No company' }}</span>
+          </span>
+          <span class="followup-meta">
+            <span class="due-chip due-chip--{{ customer.next_follow_up_date|follow_up_state }}">{{ customer.next_follow_up_date|relative_follow_up }}</span>
+            <span class="followup-date">{{ customer.next_follow_up_date|date('%d %b') }}</span>
+          </span>
+        </a>
+      {% else %}
+        <div class="empty-state empty-state--small">
+          <span class="empty-icon">{{ icon('calendar', 22) }}</span>
+          <h3>All caught up</h3>
+          <p>No follow-ups are due in the next seven days.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

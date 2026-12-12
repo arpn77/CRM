@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="NexaCRM — a simple, modern customer relationship manager built with Flask and MySQL.">
+  <title>{% block title %}Dashboard · NexaCRM{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='38' font-weight='700' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% include "_sprite.html" %}
+  {% from "_icons.html" import icon %}
+
+  {% set ep = current_endpoint %}
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+      <div class="sidebar-head">
+        <a href="{{ url_for('dashboard.index') }}" class="brand" aria-label="NexaCRM dashboard">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span class="brand-name">Nexa<span>CRM</span></span>
+        </a>
+        <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close navigation">
+          {{ icon('x', 18) }}
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <p class="nav-label">Workspace</p>
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link{{ ' is-active' if ep == 'dashboard.index' }}"{% if ep == 'dashboard.index' %} aria-current="page"{% endif %}>
+          {{ icon('dashboard', 19) }}<span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('customers.index') }}" class="nav-link{{ ' is-active' if ep in ['customers.index', 'customers.detail', 'customers.edit'] }}"{% if ep in ['customers.index', 'customers.detail', 'customers.edit'] %} aria-current="page"{% endif %}>
+          {{ icon('users', 19) }}<span>Customers</span>
+        </a>
+        <a href="{{ url_for('customers.follow_ups') }}" class="nav-link{{ ' is-active' if ep == 'customers.follow_ups' }}"{% if ep == 'customers.follow_ups' %} aria-current="page"{% endif %}>
+          {{ icon('calendar', 19) }}<span>Follow-ups</span>
+        </a>
+
+        <p class="nav-label">Manage</p>
+        <a href="{{ url_for('customers.create') }}" class="nav-link{{ ' is-active' if ep == 'customers.create' }}"{% if ep == 'customers.create' %} aria-current="page"{% endif %}>
+          {{ icon('user-plus', 19) }}<span>Add customer</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip">
+          <span class="sidebar-tip-icon">{{ icon('sparkle', 17) }}</span>
+          <div>
+            <strong>Keep it current</strong>
+            <p>Log each conversation so your dashboard stays accurate.</p>
+          </div>
+        </div>
+        <div class="sidebar-user">
+          <span class="avatar avatar--sm avatar--brand">AD</span>
+          <div class="sidebar-user-copy">
+            <strong>Admin</strong>
+            <span>Workspace owner</span>
+          </div>
+          <span class="status-dot" title="Signed in"></span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" hidden></div>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+            {{ icon('menu', 20) }}
+          </button>
+          <div class="page-heading">
+            <p class="page-eyebrow">{% block page_eyebrow %}Workspace{% endblock %}</p>
+            <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+            <p class="page-subtitle">{% block page_subtitle %}A clear view of your customer relationships.{% endblock %}</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <form class="topbar-search" action="{{ url_for('customers.index') }}" method="get" role="search">
+            {{ icon('search', 17, 'topbar-search-icon') }}
+            <input type="search" name="q" id="global-search" placeholder="Search customers…" aria-label="Search customers"
+                   value="{{ request.args.get('q', '') if ep == 'customers.index' else '' }}">
+            <kbd aria-hidden="true">/</kbd>
+          </form>
+          <a href="{{ url_for('customers.follow_ups') }}" class="icon-btn notification-btn" aria-label="View follow-ups">
+            {{ icon('bell', 19) }}
+            <span class="notification-dot" aria-hidden="true"></span>
+          </a>
+          <div class="topbar-user">
+            <span class="avatar avatar--sm avatar--brand">AD</span>
+            <div class="topbar-user-copy">
+              <strong>Admin</strong>
+              <span>Workspace owner</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content" id="main-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>NexaCRM · Flask + MySQL</span>
+        <span>&copy; {{ today.year }} · Built for clear conversations</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast-stack" aria-live="polite" aria-atomic="false">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        {% set toast_type = category if category in ['success', 'error', 'info'] else 'info' %}
+        <div class="toast toast--{{ toast_type }}" role="{{ 'alert' if toast_type == 'error' else 'status' }}" data-toast>
+          <span class="toast-icon">
+            {{ icon('check-circle' if toast_type == 'success' else ('alert' if toast_type == 'error' else 'help'), 19) }}
+          </span>
+          <p>{{ message }}</p>
+          <button type="button" class="toast-close" data-toast-close aria-label="Dismiss notification">
+            {{ icon('x', 15) }}
+          </button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <div class="confirm-dialog-body">
+      <span class="confirm-icon">{{ icon('trash', 22) }}</span>
+      <h2 id="confirm-title">Delete customer?</h2>
+      <p id="confirm-message">This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn--ghost" data-confirm-cancel>Cancel</button>
+        <button type="button" class="btn btn--danger" data-confirm-accept>Yes, delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

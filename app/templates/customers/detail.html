@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}{{ customer.full_name }} · NexaCRM{% endblock %}
+{% block page_eyebrow %}Customer profile{% endblock %}
+{% block page_title %}{{ customer.full_name }}{% endblock %}
+{% block page_subtitle %}{{ customer.company or 'Independent customer' }} · Full profile and follow-up history{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('customers.index') }}" class="back-link">
+  {{ icon('arrow-left', 16) }} Back to customers
+</a>
+
+<section class="profile-card card">
+  <div class="profile-main">
+    <span class="avatar avatar--xl tone-{{ customer.full_name|avatar_tone }}">{{ customer.full_name|initials }}</span>
+    <div class="profile-copy">
+      <div class="profile-title-row">
+        <h2>{{ customer.full_name }}</h2>
+        <span class="status-pill status-pill--{{ customer.status|status_class }}">{{ customer.status }}</span>
+      </div>
+      <p class="profile-company">
+        {{ icon('building', 15) }}
+        {{ customer.company or 'No company listed' }}
+        <span class="dot-separator" aria-hidden="true">·</span>
+        Customer since {{ customer.created_at|date('%b %Y') }}
+      </p>
+      <div class="profile-contacts">
+        <a href="mailto:{{ customer.email }}">{{ icon('mail', 15) }} {{ customer.email }}</a>
+        {% if customer.phone %}
+          <a href="tel:{{ customer.phone }}">{{ icon('phone', 15) }} {{ customer.phone }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="profile-actions">
+    <a href="{{ url_for('customers.edit', customer_id=customer.id) }}" class="btn btn--ghost">
+      {{ icon('edit', 16) }} Edit customer
+    </a>
+    <form method="post" action="{{ url_for('customers.delete', customer_id=customer.id) }}"
+          data-confirm
+          data-confirm-title="Delete this customer?"
+          data-confirm-message="Delete {{ customer.full_name }} and all of their follow-up history? This cannot be undone."
+          data-confirm-label="Delete customer">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn--danger-ghost">
+        {{ icon('trash', 16) }} Delete
+      </button>
+    </form>
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card detail-card">
+      <div class="card-head">
+        <div>
+          <h2>Contact details</h2>
+          <p>The essentials for reaching this customer</p>
+        </div>
+        <a href="{{ url_for('customers.edit', customer_id=customer.id) }}" class="text-link">Edit {{ icon('arrow-right', 14) }}</a>
+      </div>
+      <div class="detail-list">
+        <div class="detail-row">
+          <span class="detail-icon detail-icon--indigo">{{ icon('mail', 18) }}</span>
+          <div>
+            <span class="detail-label">Email address</span>
+            <a href="mailto:{{ customer.email }}" class="detail-value detail-value--link">{{ customer.email }}</a>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon detail-icon--green">{{ icon('phone', 18) }}</span>
+          <div>
+            <span class="detail-label">Phone number</span>
+            {% if customer.phone %}
+              <a href="tel:{{ customer.phone }}" class="detail-value detail-value--link">{{ customer.phone }}</a>
+            {% else %}
+              <span class="detail-value detail-value--muted">Not provided</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon detail-icon--amber">{{ icon('building', 18) }}</span>
+          <div>
+            <span class="detail-label">Company</span>
+            <span class="detail-value">{{ customer.company or 'Not provided' }}</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon detail-icon--violet">{{ icon('pin', 18) }}</span>
+          <div>
+            <span class="detail-label">Address</span>
+            <span class="detail-value">{{ customer.address or 'Not provided' }}</span>
+          </div>
+        </div>
+        <div class="detail-row detail-row--split">
+          <div>
+            <span class="detail-label">Customer since</span>
+            <span class="detail-value">{{ customer.created_at|date('%d %b %Y') }}</span>
+          </div>
+          <div>
+            <span class="detail-label">Last updated</span>
+            <span class="detail-value">{{ customer.updated_at|date('%d %b %Y') }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card detail-card">
+      <div class="card-head">
+        <div>
+          <h2>Notes</h2>
+          <p>Context that helps you pick up where you left off</p>
+        </div>
+      </div>
+      {% if customer.notes %}
+        <p class="notes-body">{{ customer.notes }}</p>
+      {% else %}
+        <div class="subtle-empty">
+          {{ icon('note', 20) }}
+          <p>No general notes yet. <a href="{{ url_for('customers.edit', customer_id=customer.id) }}">Add context while editing this customer</a>.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card detail-card">
+      <div class="card-head">
+        <div>
+          <h2>Follow-up history</h2>
+          <p>Every logged conversation, newest first</p>
+        </div>
+        <span class="soft-pill">{{ follow_ups|length }} entr{{ 'y' if follow_ups|length == 1 else 'ies' }}</span>
+      </div>
+
+      {% if follow_ups %}
+        <ol class="timeline">
+          {% for follow_up in follow_ups %}
+            <li class="timeline-item">
+              <span class="timeline-marker">{{ icon('check', 14) }}</span>
+              <div class="timeline-content">
+                <div class="timeline-head">
+                  <strong>Follow-up logged</strong>
+                  <time datetime="{{ follow_up.created_at }}">{{ follow_up.created_at|date('%d %b %Y · %H:%M') }}</time>
+                </div>
+                <p class="timeline-note">{{ follow_up.note }}</p>
+                {% if follow_up.next_follow_up_date %}
+                  <span class="timeline-next due-chip due-chip--{{ follow_up.next_follow_up_date|follow_up_state }}">
+                    {{ icon('calendar', 13) }} Next: {{ follow_up.next_follow_up_date|date('%d %b %Y') }}
+                  </span>
+                {% else %}
+                  <span class="timeline-next timeline-next--none">No further date was set at this time</span>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <div class="empty-state empty-state--small">
+          <span class="empty-icon">{{ icon('calendar', 24) }}</span>
+          <h3>No follow-ups logged yet</h3>
+          <p>Use the form beside this card to record your first conversation.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-aside">
+    <section class="next-followup-card">
+      <div class="next-followup-head">
+        <span>{{ icon('clock', 17) }} Next follow-up</span>
+        {% if customer.next_follow_up_date %}
+          <span class="due-chip due-chip--{{ customer.next_follow_up_date|follow_up_state }} due-chip--on-dark">
+            {{ customer.next_follow_up_date|relative_follow_up }}
+          </span>
+        {% endif %}
+      </div>
+      {% if customer.next_follow_up_date %}
+        <strong class="next-followup-date">{{ customer.next_follow_up_date|date('%d %B %Y') }}</strong>
+        <p>Log the conversation below and set the next date to keep this customer moving.</p>
+      {% else %}
+        <strong class="next-followup-date next-followup-date--empty">Nothing scheduled</strong>
+        <p>Log a follow-up below to add this customer back to your follow-up queue.</p>
+      {% endif %}
+    </section>
+
+    <section class="card log-card" id="log-followup">
+      <div class="card-head">
+        <div>
+          <h2>Log a follow-up</h2>
+          <p>Record what happened and when to reconnect</p>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('customers.log_follow_up', customer_id=customer.id) }}" class="stacked-form" data-validate novalidate>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field{{ ' has-error' if follow_up_errors.note }}">
+          <label for="note">Conversation note <span class="required">*</span></label>
+          <textarea id="note" name="note" rows="4" maxlength="2000" required
+                    placeholder="What did you discuss? What is the next step?"
+                    data-char-count="note"
+                    aria-describedby="note-error">{{ follow_up_form.note }}</textarea>
+          <div class="field-meta">
+            <p class="field-error" id="note-error">{{ follow_up_errors.note or '' }}</p>
+            <span class="char-count" data-char-output="note">{{ follow_up_form.note|length }} / 2,000</span>
+          </div>
+        </div>
+
+        <div class="field{{ ' has-error' if follow_up_errors.next_follow_up_date }}">
+          <label for="next_follow_up_date">Next follow-up date</label>
+          <input type="date" id="next_follow_up_date" name="next_follow_up_date"
+                 value="{{ follow_up_form.next_follow_up_date }}"
+                 aria-describedby="next-date-hint next-date-error">
+          <div class="field-meta">
+            <p class="field-error" id="next-date-error">{{ follow_up_errors.next_follow_up_date or '' }}</p>
+          </div>
+          <p class="field-hint" id="next-date-hint">Optional. This date updates the reminder shown across the dashboard.</p>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--block">
+          {{ icon('check', 17) }} Save follow-up
+        </button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

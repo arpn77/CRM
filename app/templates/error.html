@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block title %}{{ code }} · {{ title }} · NexaCRM{% endblock %}
+{% block page_eyebrow %}Something to check{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}We could not complete that request.{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <section class="card error-card">
+    <span class="error-icon">{{ icon(icon, 30) }}</span>
+    <span class="error-code">{{ code }}</span>
+    <h2>{{ title }}</h2>
+    <p>{{ message }}</p>
+    <div class="error-actions">
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn--primary">Go to dashboard</a>
+      <a href="{{ url_for('customers.index') }}" class="btn btn--ghost">View customers</a>
+    </div>
+    <p class="error-hint">
+      If the problem continues, check the terminal running Flask and the setup steps in
+      <code>README.md</code>.
+    </p>
+  </section>
+</div>
+{% endblock %}

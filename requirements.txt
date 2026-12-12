@@ -1,0 +1,11 @@
+# Web framework
+Flask==3.1.3
+
+# MySQL driver (pure Python)
+PyMySQL==1.2.4
+
+# Loads database credentials from .env
+python-dotenv==1.2.4
+
+# Required by PyMySQL for MySQL 8's default caching_sha2_password login
+cryptography==51.0.1

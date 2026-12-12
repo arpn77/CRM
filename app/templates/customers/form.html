@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% set editing = customer is not none %}
+{% block title %}{{ 'Edit ' ~ customer.full_name if editing else 'Add customer' }} · NexaCRM{% endblock %}
+{% block page_eyebrow %}{{ 'Customer profile' if editing else 'New record' }}{% endblock %}
+{% block page_title %}{{ 'Edit customer' if editing else 'Add customer' }}{% endblock %}
+{% block page_subtitle %}{{ 'Update the details for ' ~ customer.full_name if editing else 'Create a new customer record in your workspace.' }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('customers.detail', customer_id=customer.id) if editing else url_for('customers.index') }}" class="back-link">
+  {{ icon('arrow-left', 16) }} {{ 'Back to profile' if editing else 'Back to customers' }}
+</a>
+
+{% if errors %}
+  <div class="form-alert form-alert--error" role="alert">
+    <span class="form-alert-icon">{{ icon('alert', 20) }}</span>
+    <div>
+      <strong>We could not save this customer yet.</strong>
+      <ul>
+        {% for message in errors.values() %}
+          <li>{{ message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+<div class="form-layout">
+  <section class="card form-card">
+    <div class="form-card-head">
+      <div>
+        <h2>{{ 'Customer details' if editing else 'New customer details' }}</h2>
+        <p>Fields marked with <span class="required">*</span> are required.</p>
+      </div>
+      <span class="soft-pill">{{ form.status }}</span>
+    </div>
+
+    <form method="post" action="{{ request.path }}" class="customer-form" data-validate novalidate>
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-section">
+        <h3 class="form-section-title">Basic information</h3>
+        <div class="form-grid">
+          <div class="field{{ ' has-error' if errors.full_name }}">
+            <label for="full_name">Full name <span class="required">*</span></label>
+            <input type="text" id="full_name" name="full_name" value="{{ form.full_name }}"
+                   maxlength="100" minlength="2" required autocomplete="name"
+                   placeholder="e.g. Alice Johnson"
+                   data-required-message="Please enter the customer's full name."
+                   aria-describedby="full-name-error">
+            <p class="field-error" id="full-name-error">{{ errors.full_name or '' }}</p>
+          </div>
+
+          <div class="field{{ ' has-error' if errors.company }}">
+            <label for="company">Company</label>
+            <input type="text" id="company" name="company" value="{{ form.company }}"
+                   maxlength="120" autocomplete="organization" placeholder="e.g. Northwind Studio"
+                   aria-describedby="company-error">
+            <p class="field-error" id="company-error">{{ errors.company or '' }}</p>
+          </div>
+
+          <div class="field{{ ' has-error' if errors.email }}">
+            <label for="email">Email address <span class="required">*</span></label>
+            <input type="email" id="email" name="email" value="{{ form.email }}"
+                   maxlength="150" required autocomplete="email" placeholder="name@company.com"
+                   data-required-message="Please enter an email address."
+                   data-email-message="Enter a valid email address, for example name@company.com."
+                   aria-describedby="email-hint email-error">
+            <p class="field-hint" id="email-hint">Used as the customer's primary contact and login-free identifier.</p>
+            <p class="field-error" id="email-error">{{ errors.email or '' }}</p>
+          </div>
+
+          <div class="field{{ ' has-error' if errors.phone }}">
+            <label for="phone">Phone number</label>
+            <input type="tel" id="phone" name="phone" value="{{ form.phone }}"
+                   maxlength="30" autocomplete="tel" placeholder="+1 (415) 555-0134"
+                   data-phone-message="Enter a valid phone number with 7–15 digits."
+                   aria-describedby="phone-hint phone-error">
+            <p class="field-hint" id="phone-hint">Optional. Include the country code where possible.</p>
+            <p class="field-error" id="phone-error">{{ errors.phone or '' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3 class="form-section-title">Pipeline &amp; follow-up</h3>
+        <div class="form-grid">
+          <div class="field{{ ' has-error' if errors.status }}">
+            <label for="status">Customer status <span class="required">*</span></label>
+            <div class="select-wrap">
+              <select id="status" name="status" required aria-describedby="status-hint status-error">
+                {% for option in CUSTOMER_STATUSES %}
+                  <option value="{{ option }}"{% if form.status == option %} selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+              </select>
+              {{ icon('chevron-down', 16, 'select-chevron') }}
+            </div>
+            <p class="field-hint" id="status-hint">Where this relationship currently sits in your pipeline.</p>
+            <p class="field-error" id="status-error">{{ errors.status or '' }}</p>
+          </div>
+
+          <div class="field{{ ' has-error' if errors.next_follow_up_date }}">
+            <label for="next_follow_up_date">Next follow-up date</label>
+            <input type="date" id="next_follow_up_date" name="next_follow_up_date"
+                   value="{{ form.next_follow_up_date }}"
+                   aria-describedby="followup-hint next-followup-error">
+            <p class="field-hint" id="followup-hint">Leave blank if no follow-up is scheduled. Past dates show as overdue.</p>
+            <p class="field-error" id="next-followup-error">{{ errors.next_follow_up_date or '' }}</p>
+          </div>
+
+          <div class="field field--full{{ ' has-error' if errors.address }}">
+            <label for="address">Address</label>
+            <input type="text" id="address" name="address" value="{{ form.address }}"
+                   maxlength="255" autocomplete="street-address" placeholder="Street, city, state / region"
+                   aria-describedby="address-error">
+            <p class="field-error" id="address-error">{{ errors.address or '' }}</p>
+          </div>
+
+          <div class="field field--full{{ ' has-error' if errors.notes }}">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="5" maxlength="2000"
+                      placeholder="Context, preferences, goals or anything worth remembering…"
+                      data-char-count="notes"
+                      aria-describedby="notes-hint notes-error">{{ form.notes }}</textarea>
+            <div class="field-meta">
+              <p class="field-hint" id="notes-hint">General context. Use the profile page to log individual conversations.</p>
+              <span class="char-count" data-char-output="notes">{{ form.notes|length }} / 2,000</span>
+            </div>
+            <p class="field-error" id="notes-error">{{ errors.notes or '' }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('customers.detail', customer_id=customer.id) if editing else url_for('customers.index') }}" class="btn btn--ghost">Cancel</a>
+        <button type="submit" class="btn btn--primary">
+          {{ icon('check', 17) }} {{ 'Save changes' if editing else 'Create customer' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="form-aside">
+    <section class="card tip-card">
+      <span class="tip-icon">{{ icon('sparkle', 20) }}</span>
+      <h2>A useful customer record</h2>
+      <p>Small details make future conversations feel personal.</p>
+      <ul class="check-list">
+        <li>{{ icon('check', 14) }} Add a company so you can group relationships.</li>
+        <li>{{ icon('check', 14) }} Keep one email per customer — it must be unique.</li>
+        <li>{{ icon('check', 14) }} Set a follow-up date to surface the customer on the dashboard.</li>
+        <li>{{ icon('check', 14) }} Log conversations from the profile page, not here.</li>
+      </ul>
+    </section>
+
+    <section class="card tip-card tip-card--muted">
+      <span class="tip-icon tip-icon--slate">{{ icon('clock', 19) }}</span>
+      <h2>Stay on top of follow-ups</h2>
+      <p>The dashboard counts any customer whose follow-up date is today or in the past as pending. Update the date after every conversation.</p>
+      <a href="{{ url_for('customers.follow_ups') }}" class="text-link">Open follow-up queue {{ icon('arrow-right', 14) }}</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}
